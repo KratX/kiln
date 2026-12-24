@@ -1,13 +1,16 @@
-name = "kiln-control-plane"
+name = "kiln"
 main = "src/cf-worker.ts"
 compatibility_date = "2025-06-01"
 compatibility_flags = ["nodejs_compat"]
+workers_dev = true
+preview_urls = true
 
 [vars]
 NODE_ENV = "production"
 GITHUB_BUILD_REPO = "KratX/kiln"
 RUN_RATE_LIMIT_PER_MIN = "30"
 DEPLOY_RATE_LIMIT_PER_HOUR = "10"
+PUBLIC_URL = "https://kiln.kartikrawat9.workers.dev"
 
 # Set these as encrypted Secrets in Cloudflare Dashboard (or via `wrangler secret put`):
 #   DATABASE_URL
