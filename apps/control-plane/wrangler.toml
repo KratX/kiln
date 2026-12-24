@@ -1,0 +1,21 @@
+name = "kiln-control-plane"
+main = "src/cf-worker.ts"
+compatibility_date = "2025-06-01"
+compatibility_flags = ["nodejs_compat"]
+
+[vars]
+NODE_ENV = "production"
+GITHUB_BUILD_REPO = "KratX/kiln"
+RUN_RATE_LIMIT_PER_MIN = "30"
+DEPLOY_RATE_LIMIT_PER_HOUR = "10"
+
+# Set these as encrypted Secrets in Cloudflare Dashboard (or via `wrangler secret put`):
+#   DATABASE_URL
+#   UPSTASH_REDIS_REST_URL
+#   UPSTASH_REDIS_REST_TOKEN
+#   KILN_JWT_PRIVATE_KEY_PEM
+#   KILN_JWT_PUBLIC_KEY_PEM
+#   KILN_CALLBACK_SECRET
+#   GITHUB_DISPATCH_TOKEN
+#   CORS_ORIGIN (e.g. https://kiln-ide.pages.dev)
+#   PUBLIC_URL (e.g. https://kiln-control-plane.<your-sub>.workers.dev)

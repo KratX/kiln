@@ -10,6 +10,8 @@
     "dev": "tsx watch src/index.ts",
     "start": "node dist/index.js",
     "db:bootstrap": "tsx src/db/bootstrap.ts",
+    "cf:deploy": "wrangler deploy",
+    "cf:dev": "wrangler dev",
     "clean": "node -e \"require('fs').rmSync('dist',{recursive:true,force:true})\""
   },
   "dependencies": {
@@ -18,14 +20,17 @@
     "@neondatabase/serverless": "^1.0.1",
     "drizzle-orm": "^0.44.2",
     "fastify": "^5.4.0",
+    "hono": "^4.7.11",
     "jose": "^6.0.11",
     "pino": "^9.7.0",
     "zod": "^3.25.67"
   },
   "devDependencies": {
+    "@cloudflare/workers-types": "^4.20250610.0",
     "@types/node": "^22.15.29",
     "tsx": "^4.19.4",
     "typescript": "^5.8.3",
-    "vitest": "^3.2.4"
+    "vitest": "^3.2.4",
+    "wrangler": "^4.20.0"
   }
 }
