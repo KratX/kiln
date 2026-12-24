@@ -2,6 +2,8 @@ import { randomUUID } from 'node:crypto';
 import type { FastifyInstance } from 'fastify';
 import { RunRequestSchema } from '@kiln/shared';
 import type { ControlPlaneConfig } from '../config.js';
+import type { KilnDatabase } from '../db/client.js';
+import { runMetrics } from '../db/schema.js';
 import type { WorkerJobQueue } from '../lib/job-queue.js';
 import type { RateLimiter } from '../lib/rate-limit.js';
 
@@ -9,6 +11,7 @@ export interface RunRouteDeps {
   readonly config: ControlPlaneConfig;
   readonly jobQueue: WorkerJobQueue;
   readonly rateLimiter: RateLimiter;
+  readonly db?: KilnDatabase;
 }
 
 export function registerRunRoutes(app: FastifyInstance, deps: RunRouteDeps): void {
@@ -37,6 +40,21 @@ export function registerRunRoutes(app: FastifyInstance, deps: RunRouteDeps): voi
       const outcome = await waitPromise;
       if (!outcome.ok || !outcome.result) {
         return reply.code(502).send({ error: outcome.error ?? 'Worker execution failed' });
+      }
+      if (deps.db) {
+        // Best-effort telemetry write; never blocks the response path.
+        void deps.db
+          .insert(runMetrics)
+          .values({
+            id: jobId,
+            language: parsed.data.language,
+            backend: outcome.result.backend,
+            executionMode: outcome.result.executionMode,
+            exitReason: outcome.result.exitReason,
+            execMs: outcome.result.execMs,
+            queueWaitMs: outcome.result.queueWaitMs,
+          })
+          .catch(() => {});
       }
       return reply.code(200).send(outcome.result);
     } catch (err) {

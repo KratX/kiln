@@ -1,4 +1,7 @@
+import { eq } from 'drizzle-orm';
 import { MAX_LOG_TAIL_BYTES, truncateUtf8, type DeployEvent } from '@kiln/shared';
+import type { KilnDatabase } from '../db/client.js';
+import { deployments } from '../db/schema.js';
 
 type EventListener = (event: DeployEvent) => void;
 
@@ -38,9 +41,33 @@ export class DeploymentStore {
   private readonly listeners = new Map<string, Set<EventListener>>();
   private readonly history = new Map<string, DeployEvent[]>();
 
+  constructor(private readonly db?: KilnDatabase) {}
+
   create(record: DeploymentRecord): void {
     this.deployments.set(record.id, record);
     this.history.set(record.id, []);
+    if (this.db) {
+      void this.db
+        .insert(deployments)
+        .values({
+          id: record.id,
+          slug: record.slug,
+          repoUrl: record.repoUrl,
+          branch: record.branch,
+          commitSha: record.commitSha,
+          cacheKey: record.cacheKey,
+          hostType: record.hostType,
+          status: record.status,
+          previewUrl: record.previewUrl ?? null,
+          imageDigest: record.imageDigest ?? null,
+          logTail: record.logTail,
+          logTruncated: record.logTruncated,
+          createdAt: new Date(record.createdAt),
+          expiresAt: record.expiresAt ? new Date(record.expiresAt) : null,
+          errorMessage: record.errorMessage ?? null,
+        })
+        .catch(() => {});
+    }
   }
 
   get(id: string): DeploymentRecord | undefined {
@@ -80,6 +107,22 @@ export class DeploymentStore {
         dep.errorMessage = event.message;
       } else if (event.type === 'closed') {
         dep.status = event.reason === 'failed' ? 'failed' : 'deleted';
+      }
+      if (this.db && event.type !== 'log') {
+        // Persist lifecycle transitions without spamming Postgres on every log chunk.
+        void this.db
+          .update(deployments)
+          .set({
+            status: dep.status,
+            hostType: dep.hostType,
+            previewUrl: dep.previewUrl ?? null,
+            expiresAt: dep.expiresAt ? new Date(dep.expiresAt) : null,
+            errorMessage: dep.errorMessage ?? null,
+            logTail: dep.logTail,
+            logTruncated: dep.logTruncated,
+          })
+          .where(eq(deployments.id, dep.id))
+          .catch(() => {});
       }
     }
 

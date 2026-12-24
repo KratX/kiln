@@ -1,6 +1,7 @@
 import cors from '@fastify/cors';
 import Fastify, { type FastifyInstance } from 'fastify';
 import type { ControlPlaneConfig } from './config.js';
+import { createDatabase, type KilnDatabase } from './db/client.js';
 import { DeploymentStore } from './lib/event-bus.js';
 import { WorkerJobQueue } from './lib/job-queue.js';
 import { WorkerAuthVerifier } from './lib/jwt.js';
@@ -15,6 +16,7 @@ export interface ServerContext {
   readonly app: FastifyInstance;
   readonly store: DeploymentStore;
   readonly jobQueue: WorkerJobQueue;
+  readonly db?: KilnDatabase;
 }
 
 export async function createControlPlaneServer(
@@ -30,16 +32,17 @@ export async function createControlPlaneServer(
     origin: config.corsOrigin === '*' ? true : config.corsOrigin.split(',').map((s) => s.trim()),
   });
 
-  const store = new DeploymentStore();
+  const db = createDatabase(config.databaseUrl);
+  const store = new DeploymentStore(db);
   const jobQueue = new WorkerJobQueue();
   const rateLimiter = createRateLimiter(config.upstashUrl, config.upstashToken);
   const auth = new WorkerAuthVerifier(config.jwtPublicKeyPem);
 
   registerHealthRoutes(app);
-  registerRunRoutes(app, { config, jobQueue, rateLimiter });
+  registerRunRoutes(app, { config, jobQueue, rateLimiter, db });
   registerDeployRoutes(app, { config, store, jobQueue, rateLimiter, auth, fetchFn });
   registerWorkerRoutes(app, { auth, jobQueue, store });
-  registerSnippetRoutes(app);
+  registerSnippetRoutes(app, db);
 
-  return { app, store, jobQueue };
+  return { app, store, jobQueue, db };
 }
