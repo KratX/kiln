@@ -1,0 +1,15 @@
+{
+	admin 127.0.0.1:2019
+
+	log default {
+		output file /var/log/caddy/access.json {
+			roll_size 10mb
+			roll_keep 2
+		}
+		format json
+	}
+}
+
+:8080 {
+	respond "Kiln local Caddy ready." 200
+}

@@ -1,0 +1,25 @@
+{
+  "name": "@kiln/security-tests",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc -p tsconfig.json --noEmit",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "test:docker": "node -e \"process.env.KILN_RUN_DOCKER_TESTS='true'; require('child_process').execSync('npx vitest run',{stdio:'inherit'})\"",
+    "clean": "node -e \"process.exit(0)\""
+  },
+  "dependencies": {
+    "@kiln/shared": "workspace:*",
+    "@kiln/worker": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.29",
+    "dockerode": "^4.0.6",
+    "@types/dockerode": "^3.3.39",
+    "pino": "^9.7.0",
+    "typescript": "^5.8.3",
+    "vitest": "^3.2.4"
+  }
+}

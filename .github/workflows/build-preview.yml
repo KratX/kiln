@@ -1,0 +1,176 @@
+name: Build Preview (Offloaded Mode B)
+
+# Triggered by kiln-control-plane via workflow_dispatch.
+# Builds untrusted public GitHub repos outside runtime worker VMs:
+#   - Static apps -> Cloudflare Pages (*.pages.dev, 0 MB worker RAM)
+#   - Full-stack apps -> Railpack + BuildKit OCI image -> GHCR (pinned @sha256 digest)
+on:
+  workflow_dispatch:
+    inputs:
+      deploy_id:
+        description: Unique deployment ID
+        required: true
+        type: string
+      repo_url:
+        description: Validated public GitHub HTTPS URL
+        required: true
+        type: string
+      branch:
+        description: Branch name to shallow clone
+        required: true
+        type: string
+        default: main
+      commit_sha:
+        description: Expected immutable commit SHA (40 hex)
+        required: true
+        type: string
+      slug:
+        description: Validated preview slug
+        required: true
+        type: string
+      mode:
+        description: auto | static | container
+        required: true
+        type: string
+        default: auto
+      callback_url:
+        description: Control plane callback URL
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      REPO_URL: ${{ inputs.repo_url }}
+      BRANCH: ${{ inputs.branch }}
+      COMMIT_SHA: ${{ inputs.commit_sha }}
+      SLUG: ${{ inputs.slug }}
+      DEPLOY_ID: ${{ inputs.deploy_id }}
+      MODE: ${{ inputs.mode }}
+    steps:
+      - name: Validate inputs strictly
+        run: |
+          [[ "$REPO_URL" =~ ^https://github\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+(\.git)?$ ]]
+          [[ "$COMMIT_SHA" =~ ^[a-f0-9]{40}$ ]]
+          [[ "$SLUG" =~ ^[a-z0-9]([a-z0-9-]{0,30}[a-z0-9])?$ ]]
+          [[ "$BRANCH" =~ ^[A-Za-z0-9._/-]{1,128}$ && "$BRANCH" != -* && "$BRANCH" != *".."* ]]
+
+      - name: Hardened shallow clone
+        run: |
+          rm -rf /tmp/kiln-src && mkdir -p /tmp/kiln-src
+          git -c core.hooksPath=/dev/null \
+              -c core.symlinks=false \
+              -c protocol.version=2 \
+              clone --depth=1 --single-branch --no-recurse-submodules \
+              --branch "$BRANCH" "$REPO_URL" /tmp/kiln-src
+          SIZE_MB=$(du -sm /tmp/kiln-src | cut -f1)
+          if [ "$SIZE_MB" -gt 250 ]; then
+            echo "Extracted repo exceeds 250 MB cap (${SIZE_MB} MB)" >&2
+            exit 1
+          fi
+          ACTUAL_SHA=$(git -C /tmp/kiln-src rev-parse HEAD)
+          if [ "$ACTUAL_SHA" != "$COMMIT_SHA" ]; then
+            echo "Commit SHA drift detected: expected $COMMIT_SHA got $ACTUAL_SHA" >&2
+            exit 1
+          fi
+
+      - name: Detect static vs full-stack
+        id: detect
+        run: |
+          HOST_TYPE="container"
+          if [ "$MODE" = "static" ]; then
+            HOST_TYPE="static"
+          elif [ "$MODE" = "auto" ]; then
+            if [ -f /tmp/kiln-src/index.html ] && [ ! -f /tmp/kiln-src/package.json ] && [ ! -f /tmp/kiln-src/Dockerfile ]; then
+              HOST_TYPE="static"
+            fi
+          fi
+          echo "host_type=$HOST_TYPE" >> "$GITHUB_OUTPUT"
+
+      - name: Deploy static preview to Cloudflare Pages
+        if: steps.detect.outputs.host_type == 'static'
+        id: static_deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          PAGES_PROJECT: ${{ vars.CLOUDFLARE_PAGES_PROJECT || 'kiln-previews' }}
+        run: |
+          # Reject any symlinks escaping workspace before upload.
+          if find /tmp/kiln-src -type l | grep -q .; then
+            echo "Symlinks are not permitted in static previews" >&2
+            exit 1
+          fi
+          npx --yes wrangler@4 pages deploy /tmp/kiln-src \
+            --project-name "$PAGES_PROJECT" \
+            --branch "$SLUG"
+          echo "static_url=https://${SLUG}.${PAGES_PROJECT}.pages.dev" >> "$GITHUB_OUTPUT"
+
+      - name: Install Railpack & BuildKit
+        if: steps.detect.outputs.host_type == 'container'
+        run: |
+          curl -sSL https://railpack.com/install.sh | sh
+          docker run -d --name kiln-buildkitd --privileged moby/buildkit:latest || true
+
+      - name: Login to GHCR
+        if: steps.detect.outputs.host_type == 'container'
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build & push OCI image pinned by digest
+        if: steps.detect.outputs.host_type == 'container'
+        id: container_build
+        env:
+          BUILDKIT_HOST: docker-container://kiln-buildkitd
+          IMAGE_REPO: ghcr.io/${{ github.repository_owner }}/kiln-preview
+        run: |
+          TAG="${IMAGE_REPO}:${SLUG}-${COMMIT_SHA:0:12}"
+          if [ -f /tmp/kiln-src/Dockerfile ]; then
+            docker buildx build --push -t "$TAG" /tmp/kiln-src
+          else
+            railpack build /tmp/kiln-src --name "$TAG"
+            docker push "$TAG"
+          fi
+          DIGEST=$(docker inspect --format='{{index .RepoDigests 0}}' "$TAG")
+          echo "image_digest=$DIGEST" >> "$GITHUB_OUTPUT"
+
+      - name: Notify Control Plane
+        if: always()
+        env:
+          CALLBACK_URL: ${{ inputs.callback_url }}
+          CALLBACK_SECRET: ${{ secrets.KILN_CALLBACK_SECRET }}
+          HOST_TYPE: ${{ steps.detect.outputs.host_type }}
+          STATIC_URL: ${{ steps.static_deploy.outputs.static_url }}
+          IMAGE_DIGEST: ${{ steps.container_build.outputs.image_digest }}
+          JOB_STATUS: ${{ job.status }}
+        run: |
+          BODY=$(node -e '
+            const payload = {
+              deployId: process.env.DEPLOY_ID,
+              slug: process.env.SLUG,
+              commitSha: process.env.COMMIT_SHA,
+              ok: process.env.JOB_STATUS === "success",
+              hostType: process.env.HOST_TYPE,
+              staticUrl: process.env.STATIC_URL || undefined,
+              imageDigest: process.env.IMAGE_DIGEST || undefined,
+              detectedPort: 3000,
+            };
+            process.stdout.write(JSON.stringify(payload));
+          ')
+          SIG=$(node -e '
+            const crypto = require("crypto");
+            const h = crypto.createHmac("sha256", process.env.CALLBACK_SECRET || "").update(process.argv[1]).digest("hex");
+            process.stdout.write(h);
+          ' "$BODY")
+          curl -sfS -X POST "$CALLBACK_URL" \
+            -H "Content-Type: application/json" \
+            -H "X-Kiln-Signature: sha256=$SIG" \
+            -d "$BODY"

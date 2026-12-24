@@ -1,0 +1,45 @@
+{
+  "name": "@kiln/worker",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./instant/host-config.js": {
+      "types": "./dist/instant/host-config.d.ts",
+      "import": "./dist/instant/host-config.js"
+    },
+    "./instant/pool-manager.js": {
+      "types": "./dist/instant/pool-manager.d.ts",
+      "import": "./dist/instant/pool-manager.js"
+    },
+    "./instant/executor.js": {
+      "types": "./dist/instant/executor.d.ts",
+      "import": "./dist/instant/executor.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.test.json --noEmit",
+    "test": "vitest run",
+    "dev": "tsx watch src/index.ts",
+    "start": "node dist/index.js",
+    "clean": "node -e \"require('fs').rmSync('dist',{recursive:true,force:true})\""
+  },
+  "dependencies": {
+    "@kiln/shared": "workspace:*",
+    "dockerode": "^4.0.6",
+    "fastify": "^5.4.0",
+    "jose": "^6.0.11",
+    "pino": "^9.7.0",
+    "tar-stream": "^3.1.7",
+    "zod": "^3.25.67"
+  },
+  "devDependencies": {
+    "@types/dockerode": "^3.3.39",
+    "@types/node": "^22.15.29",
+    "@types/tar-stream": "^3.1.4",
+    "tsx": "^4.19.4",
+    "typescript": "^5.8.3",
+    "vitest": "^3.2.4"
+  }
+}

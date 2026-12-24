@@ -1,0 +1,17 @@
+[Unit]
+Description=Kiln pull-based sandbox worker (gVisor + Docker)
+After=docker.service kiln-firewall.service network-online.target
+Requires=docker.service
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/kiln
+EnvironmentFile=/etc/kiln/worker.env
+ExecStart=/usr/bin/node /opt/kiln/apps/worker/dist/index.js
+Restart=always
+RestartSec=5
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

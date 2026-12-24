@@ -1,0 +1,31 @@
+{
+	# Admin API strictly loopback-only; default enforce_origin remains ON.
+	admin 127.0.0.1:2019
+
+	# Structured JSON access log tailed by kiln-worker to track real lastActive per slug.
+	log default {
+		output file /var/log/caddy/access.json {
+			roll_size 10mb
+			roll_keep 2
+		}
+		format json
+	}
+}
+
+# Wildcard DNS-01 TLS block for DuckDNS previews on live cloud VM.
+# Individual slug routes are injected dynamically via Caddy @id API by kiln-worker.
+*.{$DUCKDNS_DOMAIN} {
+	tls {
+		dns duckdns {$DUCKDNS_TOKEN}
+	}
+
+	log {
+		output file /var/log/caddy/access.json {
+			roll_size 10mb
+			roll_keep 2
+		}
+		format json
+	}
+
+	respond "Kiln preview not found or expired." 404
+}

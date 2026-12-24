@@ -1,0 +1,43 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: kiln-postgres
+    environment:
+      POSTGRES_USER: kiln
+      POSTGRES_PASSWORD: kiln-local-dev-only
+      POSTGRES_DB: kiln
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - kiln_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U kiln -d kiln"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    container_name: kiln-redis
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    ports:
+      - "127.0.0.1:6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  caddy:
+    image: caddy:2-alpine
+    container_name: kiln-caddy
+    ports:
+      - "127.0.0.1:8080:8080"
+      - "127.0.0.1:2019:2019"
+    volumes:
+      - ./infra/caddy/Caddyfile.local:/etc/caddy/Caddyfile:ro
+      - kiln_caddy_logs:/var/log/caddy
+
+volumes:
+  kiln_pgdata:
+  kiln_caddy_logs:

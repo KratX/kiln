@@ -1,0 +1,21 @@
+{
+  "name": "kiln",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Kiln — Provider-agnostic ephemeral sandbox runner & GitHub repo preview engine",
+  "packageManager": "pnpm@10.12.4",
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "scripts": {
+    "build": "turbo run build",
+    "dev": "turbo run dev",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test",
+    "clean": "turbo run clean"
+  },
+  "devDependencies": {
+    "turbo": "^2.5.4",
+    "typescript": "^5.8.3"
+  }
+}
