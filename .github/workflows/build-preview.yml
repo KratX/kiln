@@ -106,10 +106,17 @@ jobs:
             echo "Symlinks are not permitted in static previews" >&2
             exit 1
           fi
-          npx --yes wrangler@4 pages deploy /tmp/kiln-src \
+          DEPLOY_OUT=$(npx --yes wrangler@4 pages deploy /tmp/kiln-src \
             --project-name "$PAGES_PROJECT" \
-            --branch "$SLUG"
-          echo "static_url=https://${SLUG}.${PAGES_PROJECT}.pages.dev" >> "$GITHUB_OUTPUT"
+            --branch "$SLUG" \
+            --commit-hash "$COMMIT_SHA" \
+            --commit-dirty=false 2>&1)
+          echo "$DEPLOY_OUT"
+          ACTUAL_URL=$(echo "$DEPLOY_OUT" | grep -oE 'https://[a-z0-9.-]+\.pages\.dev' | head -n 1 || true)
+          if [ -z "$ACTUAL_URL" ]; then
+            ACTUAL_URL="https://${SLUG}.${PAGES_PROJECT}.pages.dev"
+          fi
+          echo "static_url=$ACTUAL_URL" >> "$GITHUB_OUTPUT"
 
       - name: Install Railpack & BuildKit
         if: steps.detect.outputs.host_type == 'container'
