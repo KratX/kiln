@@ -350,9 +350,16 @@ export function createWorkersApp() {
       return c.json({ error: 'Generated/provided slug is invalid or reserved' }, 400);
     }
 
+    const ghHeaders: Record<string, string> = {
+      Accept: 'application/vnd.github+json',
+      'User-Agent': 'kiln-control-plane',
+    };
+    if (c.env.GITHUB_DISPATCH_TOKEN) {
+      ghHeaders.Authorization = `Bearer ${c.env.GITHUB_DISPATCH_TOKEN}`;
+    }
     const branchRes = await fetch(
       `https://api.github.com/repos/${owner}/${repo}/branches/${encodeURIComponent(parsed.data.branch)}`,
-      { headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'kiln-control-plane' } },
+      { headers: ghHeaders },
     );
     if (!branchRes.ok) {
       return c.json({ error: `Failed to resolve GitHub branch (${branchRes.status})` }, 400);
