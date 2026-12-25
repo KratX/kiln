@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { Flame, Play, Rocket, Save, Terminal, Trash2 } from 'lucide-react';
 import type { Language, RunResult } from '@kiln/shared';
 import { CodeEditor } from '@/components/CodeEditor';
+import { DevNoticeModal } from '@/components/DevNoticeModal';
 import { PreviewFrame } from '@/components/PreviewFrame';
 import { TelemetryBar } from '@/components/TelemetryBar';
 import { TerminalConsole } from '@/components/TerminalConsole';
@@ -134,6 +135,7 @@ export default function KilnWorkspacePage() {
 
   return (
     <div className="flex h-screen flex-col">
+      <DevNoticeModal />
       {/* Header */}
       <header className="flex items-center justify-between border-b border-zinc-800 bg-[#0f1217] px-4 py-2.5">
         <div className="flex items-center gap-3">
