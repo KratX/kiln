@@ -3,19 +3,11 @@
 import { useEffect, useState } from 'react';
 import { AlertTriangle, X } from 'lucide-react';
 
-const SESSION_KEY = 'kiln:dev-notice-dismissed';
-
 export function DevNoticeModal() {
   const [mounted, setMounted] = useState(false);
   const [visible, setVisible] = useState(false);
 
   useEffect(() => {
-    try {
-      if (sessionStorage.getItem(SESSION_KEY)) return;
-    } catch {
-      // Proceed if sessionStorage is unavailable.
-    }
-
     let timer: ReturnType<typeof setTimeout> | undefined;
 
     const showAfterLoad = () => {
@@ -40,11 +32,6 @@ export function DevNoticeModal() {
   const dismiss = () => {
     setVisible(false);
     setTimeout(() => setMounted(false), 200);
-    try {
-      sessionStorage.setItem(SESSION_KEY, '1');
-    } catch {
-      // Ignore storage errors in restricted browsing modes.
-    }
   };
 
   if (!mounted) return null;
