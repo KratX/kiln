@@ -180,11 +180,11 @@ export default function KilnWorkspacePage() {
                 onChange={(e) => handleLanguageChange(e.target.value as Language)}
                 className="rounded-md border border-zinc-800 bg-[#111318] px-2.5 py-1.5 text-zinc-200"
               >
-                <option value="javascript">JavaScript (Node 22 / Browser)</option>
-                <option value="python">Python 3.12</option>
-                <option value="typescript">TypeScript (Node 22)</option>
-                <option value="go">Go 1.24</option>
-                <option value="cpp">C++20 (g++)</option>
+                <option value="javascript">JavaScript (Browser Worker / gVisor)</option>
+                <option value="python">Python 3.12 (Browser WASM / gVisor)</option>
+                <option value="typescript">TypeScript (Server gVisor)</option>
+                <option value="go">Go 1.24 (Server gVisor)</option>
+                <option value="cpp">C++20 (Server gVisor)</option>
               </select>
               <select
                 value={preferBackend}
