@@ -10,7 +10,7 @@ NODE_ENV = "production"
 GITHUB_BUILD_REPO = "KratX/kiln"
 RUN_RATE_LIMIT_PER_MIN = "30"
 DEPLOY_RATE_LIMIT_PER_HOUR = "10"
-PUBLIC_URL = "https://kiln.kartikrawat9.workers.dev"
+PUBLIC_URL = "https://kiln.krats.workers.dev"
 CORS_ORIGIN = "https://kiln-iap.pages.dev,http://localhost:3000"
 
 # Set these as encrypted Secrets in Cloudflare Dashboard (or via `wrangler secret put`):

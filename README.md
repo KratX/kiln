@@ -3,7 +3,7 @@
 > **A \$0-forever, provider-agnostic ephemeral code sandbox and GitHub repo preview engine.**
 
 [![Live IDE](https://img.shields.io/badge/Live%20IDE-kiln--iap.pages.dev-f59e0b?style=flat-square&logo=cloudflarepages&logoColor=white)](https://kiln-iap.pages.dev/)
-[![Control Plane](https://img.shields.io/badge/Control%20Plane-Cloudflare%20Workers-f38020?style=flat-square&logo=cloudflare&logoColor=white)](https://kiln.kartikrawat9.workers.dev/healthz)
+[![Control Plane](https://img.shields.io/badge/Control%20Plane-Cloudflare%20Workers-f38020?style=flat-square&logo=cloudflare&logoColor=white)](https://kiln.krats.workers.dev/healthz)
 [![CI](https://github.com/KratX/kiln/actions/workflows/ci.yml/badge.svg)](https://github.com/KratX/kiln/actions/workflows/ci.yml)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.x-3178c6?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-zinc.svg?style=flat-square)](LICENSE)
@@ -18,7 +18,7 @@
   - **Static repos** deploy directly to **Cloudflare Pages** (`*.kiln-previews.pages.dev`, `0 MB` worker RAM, automatic TLS).
   - **Full-stack repos** push digest-pinned OCI images (`@sha256:...`) to **GHCR**, pulled by outbound **pull-based `kiln-worker` nodes** onto isolated per-preview Docker bridge networks (`10.200.0.0/16`) with `DOCKER-USER` egress firewalling, dynamic Caddy `@id` routes, and real JSON access log idle tracking.
 
-> **Live Demo:** **[https://kiln-iap.pages.dev/](https://kiln-iap.pages.dev/)** *(API health: [`/healthz`](https://kiln.kartikrawat9.workers.dev/healthz))*
+> **Live Demo:** **[https://kiln-iap.pages.dev/](https://kiln-iap.pages.dev/)** *(API health: [`/healthz`](https://kiln.krats.workers.dev/healthz))*
 >
 > **Note:** Kiln is under active development. See the status table below for what runs 24/7 today vs. what requires an online `kiln-worker` node.
 
